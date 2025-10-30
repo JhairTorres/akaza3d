@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Akaza 3D en Realidad Aumentada</title>
+    <!-- Librerías principales -->
+    <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+    <script src="https://cdn.rawgit.com/jeromeetienne/ar.js/2.0.1/aframe/build/aframe-ar.min.js"></script>
+    <!-- Controlador de gestos táctiles -->
+    <script src="https://cdn.jsdelivr.net/gh/donmccurdy/aframe-extras@v6.1.1/dist/aframe-extras.controls.min.js"></script>
+  </head>
+
+  <body style="margin: 0; overflow: hidden;">
+    <a-scene embedded arjs>
+      <a-assets>
+        <!-- Modelo 3D -->
+        <a-asset-item id="akazaModel" src="akaza.glb"></a-asset-item>
+      </a-assets>
+
+      <!-- Entidad principal del modelo -->
+      <a-entity
+        id="akaza"
+        gltf-model="#akazaModel"
+        scale="0.1 0.1 0.1"
+        position="0 1 -2"
+        gesture-handler
+        animation-mixer>
+      </a-entity>
+
+      <!-- Cámara con marcador -->
+      <a-marker-camera></a-marker-camera>
+    </a-scene>
+
+    <!-- Script para permitir interacción táctil -->
+    <script>
+      // Componente personalizado para manejar gestos
+      AFRAME.registerComponent('gesture-handler', {
+        schema: {
+          enabled: { default: true }
+        },
+        init: function () {
+          this.handleScale = this.handleScale.bind(this);
+          this.handleRotation = this.handleRotation.bind(this);
+
+          this.initialScale = this.el.object3D.scale.clone();
+          this.scaleFactor = 1;
+          this.rotationY = 0;
+
+          this.el.sceneEl.addEventListener('onefingermove', this.handleRotation);
+          this.el.sceneEl.addEventListener('twofingermove', this.handleScale);
+        },
+        handleRotation: function (event) {
+          if (!this.data.enabled) return;
+          this.rotationY += event.detail.positionChange.x * 2;
+          this.el.object3D.rotation.y = THREE.MathUtils.degToRad(this.rotationY);
+        },
+        handleScale: function (event) {
+          if (!this.data.enabled) return;
+          this.scaleFactor *= 1 + event.detail.spreadChange / event.detail.startSpread * 0.1;
+          this.el.object3D.scale.set(
+            this.initialScale.x * this.scaleFactor,
+            this.initialScale.y * this.scaleFactor,
+            this.initialScale.z * this.scaleFactor
+          );
+        }
+      });
+    </script>
+  </body>
+</html>
